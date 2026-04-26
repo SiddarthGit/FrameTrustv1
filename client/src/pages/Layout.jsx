@@ -3,11 +3,11 @@ import Sidebar from "../components/Sidebar";
 import { Outlet } from "react-router-dom";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
-import { dummyUserData } from "../assets/assets";
 import Loading from "../components/Loading";
+import { useCurrentUser } from "../context/UserContext";
 
 const Layout = () => {
-  const user = dummyUserData;
+  const { currentUser: user } = useCurrentUser();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   return user ? (
     <div className="w-full flex h-screen">

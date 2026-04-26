@@ -1,5 +1,6 @@
 import { BadgeCheck, X } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
+import DeepfakeBanner from './DeepfakeBanner'
 
 const StoryViewer = ({viewStory, setViewStory}) => {
 
@@ -80,8 +81,15 @@ const StoryViewer = ({viewStory, setViewStory}) => {
 
         {/*Close Button */}
         <button onClick={handleClose} className='absolute top-4 right-4 text-white text-3xl font-bold focus:outline-none'>
-           <X className='w-8 h-8 hover:scale-110 transition cursor-pointer'/> 
+           <X className='w-8 h-8 hover:scale-110 transition cursor-pointer'/>
         </button>
+
+        {/* Deepfake Banner */}
+        {viewStory.media_type !== 'text' && viewStory.is_deepfake !== null && viewStory.is_deepfake !== undefined && (
+            <div className='absolute bottom-8 left-1/2 -translate-x-1/2 z-20'>
+                <DeepfakeBanner isDeepfake={viewStory.is_deepfake} size="lg" />
+            </div>
+        )}
 
         {/* Content Wrapper */}
         <div className='max-w-[90vw] max-h-[90vh] flex items-center justify-center'>

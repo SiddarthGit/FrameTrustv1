@@ -3,6 +3,7 @@ import imagekit from "../configs/imageKit.js";
 import Story from "../models/Story.js";
 import User from "../models/User.js";
 import { inngest } from "../inngest/index.js";
+import checkDeepfake from "../configs/sightengine.js";
 
 // Add User Story
 export const addUserStory = async (req, res) => {
@@ -21,13 +22,20 @@ export const addUserStory = async (req, res) => {
             })
             media_url = response.url
         }
+        // Run deepfake detection on image stories only
+        let is_deepfake = null;
+        if (media_type === 'image' && media_url) {
+            is_deepfake = await checkDeepfake(media_url);
+        }
+
         // create story
         const story = await Story.create({
             user: userId,
             content,
             media_url,
             media_type,
-            background_color
+            background_color,
+            is_deepfake
         })
 
         // schedule story deletion after 24 hours

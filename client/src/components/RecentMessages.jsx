@@ -1,17 +1,28 @@
-import React, { use, useEffect, useState } from "react";
-import { dummyRecentMessagesData } from "../assets/assets";
+import React, { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import moment from "moment";
-import { MessageCircleOff } from "lucide-react";
+import { useAuth } from "@clerk/clerk-react";
 
 const RecentMessages = () => {
   const [messages, setMessages] = useState([]);
-  const fetchMessages = async () => {
-    setMessages(dummyRecentMessagesData);
-  };
+  const { getToken } = useAuth();
+
+  const fetchMessages = useCallback(async () => {
+    try {
+      const token = await getToken();
+      const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/user/recent-messages`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success) setMessages(data.messages);
+    } catch (err) {
+      console.error("Failed to fetch recent messages:", err);
+    }
+  }, [getToken]);
+
   useEffect(() => {
     fetchMessages();
-  }, []);
+  }, [fetchMessages]);
 
   return (
     <div className="bg-white max-w-xs mt-4 p-4 min-h-20 rounded-md shadow text-xs text-slate-800">

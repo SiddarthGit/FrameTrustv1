@@ -1,8 +1,10 @@
 import { BadgeCheck, Heart, MessageCircle, Share2 } from "lucide-react";
 import React, { useState } from "react";
 import moment from "moment";
-import { dummyUserData } from "../assets/assets";
 import { useNavigate } from "react-router-dom";
+import DeepfakeBanner from "./DeepfakeBanner";
+import { useCurrentUser } from "../context/UserContext";
+import { useAuth } from "@clerk/clerk-react";
 
 const PostCard = ({ post }) => {
   const postWithHashtags = (post.content || "").replace(
@@ -11,17 +13,24 @@ const PostCard = ({ post }) => {
   );
 
   const [likes, setLikes] = useState(post.likes_count || []);
-  const currenUser = dummyUserData;
+  const { currentUser } = useCurrentUser();
+  const { getToken } = useAuth();
+  const navigate = useNavigate();
 
   const handleLike = async () => {
+    if (!currentUser) return;
     setLikes((prev) =>
-      prev.includes(currenUser._id)
-        ? prev.filter((id) => id !== currenUser._id)
-        : [...prev, currenUser._id],
+      prev.includes(currentUser._id)
+        ? prev.filter((id) => id !== currentUser._id)
+        : [...prev, currentUser._id],
     );
+    const token = await getToken();
+    await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/post/like`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ postId: post._id }),
+    });
   };
-
-  const navigate = useNavigate();
 
   return (
     <div className="bg-white rounded-xl shadow p-4 space-y-4 w-full max-w-2xl">
@@ -58,14 +67,21 @@ const PostCard = ({ post }) => {
       {post.image_urls?.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
           {post.image_urls.map((img, index) => (
-            <img
-              src={img}
+            <div
               key={index}
-              className={`w-full h-48 object-cover rounded-lg ${
-                post.image_urls.length === 1 && "col-span-2 h-auto"
-              }`}
-              alt=""
-            />
+              className={`relative ${post.image_urls.length === 1 && "col-span-2"}`}
+            >
+              <div className="absolute top-2 left-2 z-10">
+                <DeepfakeBanner isDeepfake={post.image_deepfake_results?.[index] ?? null} />
+              </div>
+              <img
+                src={img}
+                className={`w-full h-48 object-cover rounded-lg ${
+                  post.image_urls.length === 1 && "h-auto"
+                }`}
+                alt=""
+              />
+            </div>
           ))}
         </div>
       )}
@@ -75,7 +91,7 @@ const PostCard = ({ post }) => {
         <div className="flex items-center gap-1">
           <Heart
             className={`w-4 h-4 cursor-pointer ${
-              likes.includes(currenUser._id) && "text-red-500 fill-red-500"
+              currentUser && likes.includes(currentUser._id) && "text-red-500 fill-red-500"
             }`}
             onClick={handleLike}
           />

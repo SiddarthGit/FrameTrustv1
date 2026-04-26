@@ -1,22 +1,36 @@
-import React, { useEffect, useState } from "react";
-import { assets, dummyPostsData } from "../assets/assets";
+import React, { useEffect, useState, useCallback } from "react";
+import { assets } from "../assets/assets";
 import Loading from "../components/Loading";
 import StoriesBar from "../components/StoriesBar";
 import PostCard from "../components/PostCard";
 import RecentMessages from "../components/RecentMessages";
+import { useAuth } from "@clerk/clerk-react";
 
 const Feed = () => {
-  const [feeds, setfeeds] = useState([]);
-  const [loading, setloading] = useState(true);
+  const [feeds, setFeeds] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const { getToken } = useAuth();
 
-  const fetchfeeds = async () => {
-    setfeeds(dummyPostsData);
-    setloading(false);
-  };
+  const fetchFeeds = useCallback(async () => {
+    try {
+      const token = await getToken();
+      const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/post/feed`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success) setFeeds(data.posts);
+    } catch (err) {
+      console.error("Failed to fetch feed:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [getToken]);
 
   useEffect(() => {
-    fetchfeeds();
-  }, []);
+    fetchFeeds();
+    const interval = setInterval(fetchFeeds, 15000);
+    return () => clearInterval(interval);
+  }, [fetchFeeds]);
 
   return !loading ? (
     <div

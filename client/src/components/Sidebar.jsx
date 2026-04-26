@@ -1,14 +1,15 @@
 import React from "react";
-import { assets, dummyUserData } from "../assets/assets";
+import { assets } from "../assets/assets";
 import { useNavigate } from "react-router-dom";
 import MenuItems from "./MenuItems";
 import { Link } from "react-router-dom";
-import { CirclePlus, UserCircle, LogOut } from "lucide-react";
+import { CirclePlus, LogOut } from "lucide-react";
 import { UserButton, useClerk } from "@clerk/clerk-react";
+import { useCurrentUser } from "../context/UserContext";
 
 const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   const navigate = useNavigate();
-  const user = dummyUserData;
+  const { currentUser: user } = useCurrentUser();
   const { signOut } = useClerk();
   return (
     <div

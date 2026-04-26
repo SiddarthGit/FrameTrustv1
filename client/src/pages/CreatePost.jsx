@@ -1,7 +1,9 @@
 import React, { useState } from 'react'
-import { dummyUserData } from '../assets/assets'
 import { X, Image } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useAuth } from '@clerk/clerk-react'
+import { useNavigate } from 'react-router-dom'
+import { useCurrentUser } from '../context/UserContext'
 
 const CreatePost = () => {
 
@@ -9,10 +11,43 @@ const CreatePost = () => {
   const [images, setImages] = useState([])
   const [loading, setLoading] = useState(false)
 
-  const user = dummyUserData;
+  const { currentUser: user } = useCurrentUser()
+  const { getToken } = useAuth()
+  const navigate = useNavigate()
 
   const handleSubmit = async () => {
-    
+    if (!content.trim() && images.length === 0) {
+      throw new Error('Add some content or images before publishing')
+    }
+
+    setLoading(true)
+    try {
+      const token = await getToken()
+
+      let post_type = 'text'
+      if (images.length > 0 && content.trim()) post_type = 'text_with_image'
+      else if (images.length > 0) post_type = 'image'
+
+      const formData = new FormData()
+      formData.append('content', content)
+      formData.append('post_type', post_type)
+      images.forEach(img => formData.append('images', img))
+
+      const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/post/add`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      })
+
+      const data = await res.json()
+      if (!data.success) throw new Error(data.message)
+
+      setContent('')
+      setImages([])
+      navigate('/')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
